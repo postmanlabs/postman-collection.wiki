@@ -1,5 +1,51 @@
+## Classes
+
+<dl>
+<dt><a href="#Collection">Collection</a> ⇐ <code><a href="#ItemGroup">ItemGroup</a></code></dt>
+<dd></dd>
+<dt><a href="#Cookie">Cookie</a> ⇐ <code><a href="#new_PropertyBase_new">PropertyBase</a></code></dt>
+<dd></dd>
+<dt><a href="#Description">Description</a></dt>
+<dd></dd>
+<dt><a href="#EventList">EventList</a> ⇐ <code><a href="#PropertyList">PropertyList</a></code></dt>
+<dd></dd>
+<dt><a href="#Event">Event</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#FormParam">FormParam</a></dt>
+<dd></dd>
+<dt><a href="#Header">Header</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#ItemGroup">ItemGroup</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#Item">Item</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#PropertyList">PropertyList</a></dt>
+<dd></dd>
+<dt><a href="#Property">Property</a> ⇐ <code><a href="#new_PropertyBase_new">PropertyBase</a></code></dt>
+<dd></dd>
+<dt><a href="#QueryParam">QueryParam</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#RequestAuth">RequestAuth</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#RequestBody">RequestBody</a> ⇐ <code><a href="#new_PropertyBase_new">PropertyBase</a></code></dt>
+<dd></dd>
+<dt><a href="#Request">Request</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#Response">Response</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#Script">Script</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#Url">Url</a> ⇐ <code><a href="#new_PropertyBase_new">PropertyBase</a></code></dt>
+<dd></dd>
+<dt><a href="#VariableList">VariableList</a> ⇐ <code><a href="#PropertyList">PropertyList</a></code></dt>
+<dd></dd>
+<dt><a href="#Variable">Variable</a> ⇐ <code><a href="#Property">Property</a></code></dt>
+<dd></dd>
+<dt><a href="#Version">Version</a> ⇐ <code><a href="#new_PropertyBase_new">PropertyBase</a></code></dt>
+<dd></dd>
+</dl>
+
 <a name="Collection"></a>
-Postman
 
 ## Collection ⇐ <code>[ItemGroup](#ItemGroup)</code>
 **Kind**: global class  
@@ -7,17 +53,20 @@ Postman
 
 * [Collection](#Collection) ⇐ <code>[ItemGroup](#ItemGroup)</code>
     * [new Collection([definition], [environments])](#new_Collection_new)
-    * [.variables](#Collection+variables) : <code>[VariableList](#VariableList)</code>
-    * [.events](#Collection+events) : <code>[EventList](#EventList)</code>
-    * [.items](#ItemGroup+items) : <code>PropertyList.&lt;(Item\|ItemGroup)&gt;</code>
-    * [.auth](#ItemGroup+auth) : <code>[RequestAuth](#RequestAuth)</code>
-    * [.id](#Property+id) : <code>String</code>
-    * [.name](#Property+name) : <code>String</code>
-    * [.disabled](#Property+disabled) : <code>Boolean</code>
-    * [.version](#Property+version) : <code>[Version](#Version)</code>
-    * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
-    * [.describe(content, [type])](#Property+describe)
-    * [.toJSON()](#PropertyBase+toJSON)
+    * _instance_
+        * [.variables](#Collection+variables) : <code>[VariableList](#VariableList)</code>
+        * [.events](#Collection+events) : <code>[EventList](#EventList)</code>
+        * [.items](#ItemGroup+items) : <code>PropertyList.&lt;(Item\|ItemGroup)&gt;</code>
+        * [.auth](#ItemGroup+auth) : <code>[RequestAuth](#RequestAuth)</code>
+        * [.id](#Property+id) : <code>String</code>
+        * [.name](#Property+name) : <code>String</code>
+        * [.disabled](#Property+disabled) : <code>Boolean</code>
+        * [.version](#Property+version) : <code>[Version](#Version)</code>
+        * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
+        * [.describe(content, [type])](#Property+describe)
+        * [.toJSON()](#PropertyBase+toJSON)
+    * _static_
+        * [.isCollection(obj)](#Collection.isCollection) ⇒ <code>Boolean</code>
 
 <a name="new_Collection_new"></a>
 
@@ -252,6 +301,17 @@ Returns the JSON representation of a property, which conforms to the way it is d
 You can use this method to get the instantaneous representation of any property, including a [Collection](#Collection).
 
 **Kind**: instance method of <code>[Collection](#Collection)</code>  
+<a name="Collection.isCollection"></a>
+
+### Collection.isCollection(obj) ⇒ <code>Boolean</code>
+Check whether an object is an instance of [ItemGroup](#ItemGroup).
+
+**Kind**: static method of <code>[Collection](#Collection)</code>  
+
+| Param | Type |
+| --- | --- |
+| obj | <code>\*</code> | 
+
 <a name="Cookie"></a>
 
 ## Cookie ⇐ <code>[PropertyBase](#new_PropertyBase_new)</code>
