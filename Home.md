@@ -1,4 +1,5 @@
 <a name="Collection"></a>
+Postman
 
 ## Collection ⇐ <code>[ItemGroup](#ItemGroup)</code>
 **Kind**: global class  
