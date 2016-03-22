@@ -1,3 +1,5 @@
+## Classes
+
 <dl>
 <dt><a href="#Collection">Collection</a> ⇐ <code><a href="#ItemGroup">ItemGroup</a></code></dt>
 <dd></dd>
@@ -42,3 +44,4 @@
 <dt><a href="#Version">Version</a> ⇐ <code><a href="#new_PropertyBase_new">PropertyBase</a></code></dt>
 <dd></dd>
 </dl>
+
