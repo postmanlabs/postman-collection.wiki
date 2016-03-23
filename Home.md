@@ -1,4 +1,6 @@
-llection ⇐ <code>[ItemGroup](#ItemGroup)</code>
+<a name="Collection"></a>
+
+## Collection ⇐ <code>[ItemGroup](#ItemGroup)</code>
 **Kind**: global class  
 **Extends:** <code>[ItemGroup](#ItemGroup)</code>  
 
