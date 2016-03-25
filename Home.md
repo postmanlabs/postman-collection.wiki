@@ -2092,7 +2092,7 @@ MODES
     * [new Request(options)](#new_Request_new)
     * [.url](#Request+url) : <code>[Url](#Url)</code>
     * [.method](#Request+method) : <code>String</code>
-    * [.headers](#Request+headers) : <code>[Array.&lt;Header&gt;](#Header)</code>
+    * [.headers](#Request+headers) : <code>[PropertyList.&lt;Header&gt;](#Header)</code>
     * [.body](#Request+body) : <code>[RequestBody](#RequestBody)</code> &#124; <code>undefined</code>
     * [.auth](#Request+auth) : <code>[RequestAuth](#RequestAuth)</code>
     * [.id](#Property+id) : <code>String</code>
@@ -2130,7 +2130,7 @@ A Postman HTTP request object
 **Kind**: instance property of <code>[Request](#Request)</code>  
 <a name="Request+headers"></a>
 
-### request.headers : <code>[Array.&lt;Header&gt;](#Header)</code>
+### request.headers : <code>[PropertyList.&lt;Header&gt;](#Header)</code>
 **Kind**: instance property of <code>[Request](#Request)</code>  
 <a name="Request+body"></a>
 
