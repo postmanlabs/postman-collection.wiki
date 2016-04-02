@@ -2739,8 +2739,8 @@ path, host, port, etc.
 
 * [VariableList](#VariableList) ⇐ <code>[PropertyList](#PropertyList)</code>
     * [new VariableList(populate, environment, global)](#new_VariableList_new)
-    * [.replace(str)](#VariableList+replace) ⇒ <code>String</code>
-    * [.substitute(obj, [mutate])](#VariableList+substitute) ⇒ <code>Array</code> &#124; <code>Object</code>
+    * [.replace(str, [overrides])](#VariableList+replace) ⇒ <code>String</code>
+    * [.substitute(obj, [overrides], [mutate])](#VariableList+substitute) ⇒ <code>Array</code> &#124; <code>Object</code>
     * [.insert(item, [before])](#PropertyList+insert)
     * [.insertAfter(item, [after])](#PropertyList+insertAfter)
     * [.append(item)](#PropertyList+append)
@@ -2772,27 +2772,29 @@ path, host, port, etc.
 
 <a name="VariableList+replace"></a>
 
-### variableList.replace(str) ⇒ <code>String</code>
-Replaces the variable tokens inside a string with its actual values
+### variableList.replace(str, [overrides]) ⇒ <code>String</code>
+Replaces the variable tokens inside a string with its actual values.
 
 **Kind**: instance method of <code>[VariableList](#VariableList)</code>  
 
-| Param | Type |
-| --- | --- |
-| str | <code>String</code> | 
+| Param | Type | Description |
+| --- | --- | --- |
+| str | <code>String</code> |  |
+| [overrides] | <code>Array.&lt;Object&gt;</code> | additional objects to lookup for variable values |
 
 <a name="VariableList+substitute"></a>
 
-### variableList.substitute(obj, [mutate]) ⇒ <code>Array</code> &#124; <code>Object</code>
+### variableList.substitute(obj, [overrides], [mutate]) ⇒ <code>Array</code> &#124; <code>Object</code>
 Recursively replace strings in an object with instances of variables. Note that it clones the original object. If
-the `mutate` param is set to true, then it replaces the same object instead of creatinbg a new one.
+the `mutate` param is set to true, then it replaces the same object instead of creating a new one.
 
 **Kind**: instance method of <code>[VariableList](#VariableList)</code>  
 
-| Param | Type | Default |
-| --- | --- | --- |
-| obj | <code>Array</code> &#124; <code>Object</code> |  | 
-| [mutate] | <code>Boolean</code> | <code>false</code> | 
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| obj | <code>Array</code> &#124; <code>Object</code> |  |  |
+| [overrides] | <code>Array.&lt;Object&gt;</code> |  | additional objects to lookup for variable values |
+| [mutate] | <code>Boolean</code> | <code>false</code> |  |
 
 <a name="PropertyList+insert"></a>
 
