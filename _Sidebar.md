@@ -45,6 +45,14 @@
 <dd></dd>
 </dl>
 
+## Members
+
+<dl>
+<dt><a href="#DEFAULT_VARS">DEFAULT_VARS</a> : <code>Object</code></dt>
+<dd><p>Holds the default variables that Postman supports.</p>
+</dd>
+</dl>
 
 
- Sat, 02 Apr 2016 14:18:22 GMT
+
+ Tue, 24 May 2016 08:48:23 GMT

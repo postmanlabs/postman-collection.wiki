@@ -8,18 +8,20 @@
     * [new Collection([definition], [environments])](#new_Collection_new)
     * _instance_
         * [.variables](#Collection+variables) : <code>[VariableList](#VariableList)</code>
+        * [.version](#Collection+version) : <code>[Version](#Version)</code>
         * [.events](#Collection+events) : <code>[EventList](#EventList)</code>
         * [.items](#ItemGroup+items) : <code>PropertyList.&lt;(Item\|ItemGroup)&gt;</code>
         * [.auth](#ItemGroup+auth) : <code>[RequestAuth](#RequestAuth)</code>
         * [.id](#Property+id) : <code>String</code>
         * [.name](#Property+name) : <code>String</code>
         * [.disabled](#Property+disabled) : <code>Boolean</code>
-        * [.version](#Property+version) : <code>[Version](#Version)</code>
         * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
         * [.describe(content, [type])](#Property+describe)
         * [.toJSON()](#PropertyBase+toJSON)
     * _static_
         * [.isCollection(obj)](#Collection.isCollection) ⇒ <code>Boolean</code>
+    * _inner_
+        * [~definition](#Collection..definition)
 
 <a name="new_Collection_new"></a>
 
@@ -35,7 +37,7 @@ available easily.
 
 | Param | Type | Description |
 | --- | --- | --- |
-| [definition] | <code>Object</code> | Pass the initial definition of the collection (name, id, etc) as the `definition` parameter. The definition object is structured exactly as the collection format as defined in [https://www.schema.getpostman.com/](https://www.schema.getpostman.com/). This parameter is optional. That implies that you can create an empty instance of collection and add requests and other properties in order to build a new collection. |
+| [definition] | <code>[definition](#Collection..definition)</code> | Pass the initial definition of the collection (name, id, etc) as the `definition` parameter. The definition object is structured exactly as the collection format as defined in [https://www.schema.getpostman.com/](https://www.schema.getpostman.com/). This parameter is optional. That implies that you can create an empty instance of collection and add requests and other properties in order to build a new collection. |
 | [environments] | <code>Array.&lt;Object&gt;</code> | The collection instance constructor accepts the second parameter as an array of environment objects. Environments objects store variable definitions that are inherited by [variables](#Collection+variables). These environment variables are usually the ones that are exported from the Postman App to use them with different collections. Refer to Postman [documentation on environment variables](https://www.getpostman.com/docs/environments). |
 
 **Example** *(Load a Collection JSON file from disk)*  
@@ -103,6 +105,18 @@ myCollection.items.add({
     request: '{{apiBaseUrl}}/utc/now'
 });
 ```
+<a name="Collection+version"></a>
+
+### collection.version : <code>[Version](#Version)</code>
+The `version` key in collection is used to express the version of the collection. It is useful in either
+tracking development iteration of an API server or the version of an API itself. It can also be used to
+represent the number of iterations of the collection as it is updated through its lifetime.
+
+Version is expressed in [semver](http://semver.org/) format.
+
+**Kind**: instance property of <code>[Collection](#Collection)</code>  
+**Optional**:   
+**See**: [http://semver.org/](http://semver.org/)  
 <a name="Collection+events"></a>
 
 ### collection.events : <code>[EventList](#EventList)</code>
@@ -209,20 +223,30 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Collection](#Collection)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### collection.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[Collection](#Collection)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### collection.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Collection](#Collection)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Property+describe"></a>
 
 ### collection.describe(content, [type])
@@ -265,6 +289,44 @@ Check whether an object is an instance of [ItemGroup](#ItemGroup).
 | --- | --- |
 | obj | <code>\*</code> | 
 
+<a name="Collection..definition"></a>
+
+### Collection~definition
+The following is the object structure accepted as constructor parameter while calling `new Collection(...)`. It is
+also the structure exported when [toJSON](#PropertyBase+toJSON) or [Property#toObjectResolved](Property#toObjectResolved) is called on a
+collection instance.
+
+**Kind**: inner typedef of <code>[Collection](#Collection)</code>  
+**See**: {ItemGroup~definition} - Since `Collection` inherits [ItemGroup](#ItemGroup), the properties supported by ItemGroup
+are applicable as well.  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| info | <code>Object</code> | The meta information regarding the collection is provided as the `info` object. |
+| info.id | <code>String</code> | Every collection is identified by the unique value of this property. It is recommended that you maintain the same id since changing the id usually implies that is a different collection than it was originally. |
+| info.name | <code>String</code> | A collection's friendly name is defined by this property. You would want to set this field to a value that would allow you to easily identify this collection among a bunch of other collections. |
+| info.version | <code>String</code> | Postman allows you to version your collections as they grow, and this field holds the version number. While optional, it is recommended that you use this field to its fullest extent. |
+| item | <code>Array.&lt;(Item~definition\|ItemGroup~definition)&gt;</code> | Items are the basic unit for a Postman collection. You can think of them as corresponding to a single API endpoint. Each Item has one request and may have multiple API responses associated with it. |
+| variable | <code>[Object.&lt;definition&gt;](#Variable..definition)</code> | Collection variables allow you to define a set of variables, that are a *part of the collection*, as opposed to environments, which are separate entities. |
+| version | <code>String</code> &#124; <code>Version~definition</code> | Version of the collection expressed in [semver](http://semver.org/) format. |
+
+**Example** *(JSON definition of an example collection)*  
+```js
+{
+    "info": {
+        "name": "My Postman Collection",
+        "version": "1.0.0"
+    }
+    "item": [{
+        "request": "{{base-url}}/get"
+    }],
+    "variables": [{
+        "id": "base-url",
+        "value": "https://echo.getpostman.com"
+    }]
+}
+```
 <a name="Cookie"></a>
 
 ## Cookie ⇐ <code>[PropertyBase](#new_PropertyBase_new)</code>
@@ -391,10 +453,27 @@ Any extra parameters that are not strictly a part of the Cookie spec go here.
 <a name="PropertyBase+description"></a>
 
 ### cookie.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Cookie](#Cookie)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="PropertyBase+toJSON"></a>
 
 ### cookie.toJSON()
@@ -420,27 +499,31 @@ Cookie header parser
 **Kind**: global class  
 
 * [Description](#Description)
-    * [new Description(def)](#new_Description_new)
+    * [new Description([definition])](#new_Description_new)
     * _instance_
+        * [.content](#Description+content) : <code>String</code>
+        * [.type](#Description+type) : <code>String</code>
         * [.update(content, [type])](#Description+update)
         * [.toString()](#Description+toString) ⇒ <code>String</code>
         * [.toJSON()](#Description+toJSON) ⇒ <code>Object</code>
     * _static_
         * [.format](#Description.format) : <code>enum</code>
         * [.isDescription(obj)](#Description.isDescription) ⇒ <code>Boolean</code>
+    * _inner_
+        * [~definition](#Description..definition)
 
 <a name="new_Description_new"></a>
 
-### new Description(def)
+### new Description([definition])
 This is one of the properties that are (if provided) processed by all other properties. Any property can have an
 instance of `Description` property assigned to it with the key name `description` and it should be treated as
 something that "describes" the property within which it belongs. Usually this property is used to generate
-documentatation and other contextual information for a property in a Collection.
+documentation and other contextual information for a property in a Collection.
 
 
 | Param | Type | Description |
 | --- | --- | --- |
-| def | <code>Object</code> &#124; <code>String</code> | Definition of this Description object |
+| [definition] | <code>[definition](#Description..definition)</code> &#124; <code>String</code> | The content of the description can be passed as a string when it is in `text/plain` format or otherwise be sent as part of an object adhering to the [definition](#Description..definition) structure having `content` and `format`. |
 
 **Example** *(Add a description to an instance of Collection)*  
 ```js
@@ -460,17 +543,33 @@ myCollection.description = new Description({
 // property.
 myCollection.describe('Hey! This is a cool collection.');
 ```
+<a name="Description+content"></a>
+
+### description.content : <code>String</code>
+The raw content of the description
+
+**Kind**: instance property of <code>[Description](#Description)</code>  
+<a name="Description+type"></a>
+
+### description.type : <code>String</code>
+The mime-type of the description.
+
+**Kind**: instance property of <code>[Description](#Description)</code>  
 <a name="Description+update"></a>
 
 ### description.update(content, [type])
 Updates the content of this description property.
 
 **Kind**: instance method of <code>[Description](#Description)</code>  
+**Todo**
+
+- [ ] parse version of description
+
 
 | Param | Type |
 | --- | --- |
-| content | <code>String</code> | 
-| [type] | <code>type</code> | 
+| content | <code>String</code> &#124; <code>[definition](#Description..definition)</code> | 
+| [type] | <code>String</code> | 
 
 <a name="Description+toString"></a>
 
@@ -510,6 +609,17 @@ Checks whether a property is an instance of Description object.
 | --- | --- |
 | obj | <code>\*</code> | 
 
+<a name="Description..definition"></a>
+
+### Description~definition
+**Kind**: inner typedef of <code>[Description](#Description)</code>  
+**Properties**
+
+| Name | Type |
+| --- | --- |
+| content | <code>String</code> | 
+| format | <code>String</code> | 
+
 <a name="EventList"></a>
 
 ## EventList ⇐ <code>[PropertyList](#PropertyList)</code>
@@ -533,6 +643,7 @@ Checks whether a property is an instance of Description object.
         * [.one(id)](#PropertyList+one) ⇒ <code>PropertyList.Type</code>
         * [.each()](#PropertyList+each)
         * [.filter(rule)](#PropertyList+filter)
+        * [.find(rule, [context])](#PropertyList+find) ⇒ <code>[Item](#Item)</code> &#124; <code>[ItemGroup](#ItemGroup)</code>
         * [.map(iterator, context)](#PropertyList+map)
         * [.count()](#PropertyList+count) ⇒ <code>Number</code>
         * [.idx(index)](#PropertyList+idx) ⇒ <code>PropertyList.Type</code>
@@ -696,6 +807,18 @@ Iterate on each item of this list
 | --- | --- |
 | rule | <code>function</code> | 
 
+<a name="PropertyList+find"></a>
+
+### eventList.find(rule, [context]) ⇒ <code>[Item](#Item)</code> &#124; <code>[ItemGroup](#ItemGroup)</code>
+Find an item within the item group
+
+**Kind**: instance method of <code>[EventList](#EventList)</code>  
+
+| Param | Type |
+| --- | --- |
+| rule | <code>function</code> | 
+| [context] | <code>Object</code> | 
+
 <a name="PropertyList+map"></a>
 
 ### eventList.map(iterator, context)
@@ -777,28 +900,30 @@ Checks if the given object is an EventList.
 **Extends:** <code>[Property](#Property)</code>  
 
 * [Event](#Event) ⇐ <code>[Property](#Property)</code>
-    * [new Event(options, [listen])](#new_Event_new)
-    * [.listen](#Event+listen) : <code>String</code>
-    * [.script](#Event+script) : <code>[Script](#Script)</code>
-    * [.disabled](#Event+disabled) : <code>Boolean</code>
-    * [.id](#Property+id) : <code>String</code>
-    * [.name](#Property+name) : <code>String</code>
-    * [.version](#Property+version) : <code>[Version](#Version)</code>
-    * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
-    * [.describe(content, [type])](#Property+describe)
-    * [.toJSON()](#PropertyBase+toJSON)
+    * [new Event(definition)](#new_Event_new)
+    * _instance_
+        * [.listen](#Event+listen) : <code>String</code>
+        * [.script](#Event+script) : <code>[Script](#Script)</code>
+        * [.id](#Property+id) : <code>String</code>
+        * [.name](#Property+name) : <code>String</code>
+        * [.disabled](#Property+disabled) : <code>Boolean</code>
+        * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
+        * [.update(options)](#Event+update)
+        * [.describe(content, [type])](#Property+describe)
+        * [.toJSON()](#PropertyBase+toJSON)
+    * _inner_
+        * [~definition](#Event..definition)
 
 <a name="new_Event_new"></a>
 
-### new Event(options, [listen])
+### new Event(definition)
 A Postman event definition that refers to an event to be listened to and a script reference or definition to be
 executed.
 
 
 | Param | Type | Description |
 | --- | --- | --- |
-| options | <code>Object</code> | Pass the initial definition of the event (name, id, listener name, etc) as the options parameter. |
-| [listen] | <code>String</code> | optional parameter to override the event name to be listened to (handy when creating an event from an array map iterator.) |
+| definition | <code>[definition](#Event..definition)</code> | Pass the initial definition of the event (name, id, listener name, etc) as the options parameter. |
 
 <a name="Event+listen"></a>
 
@@ -812,13 +937,6 @@ Name of the event that this instance is intended to listen to.
 The script that is to be executed when this event is triggered.
 
 **Kind**: instance property of <code>[Event](#Event)</code>  
-<a name="Event+disabled"></a>
-
-### event.disabled : <code>Boolean</code>
-A flag for events that can be disabled when put within a list
-
-**Kind**: instance property of <code>[Event](#Event)</code>  
-**Overrides:** <code>[disabled](#Property+disabled)</code>  
 <a name="Property+id"></a>
 
 ### event.id : <code>String</code>
@@ -837,20 +955,50 @@ property within Postman, Newman or other runtimes that consume collection. In ce
 of name might cause the runtime to use the `id` as a fallback.
 
 **Kind**: instance property of <code>[Event](#Event)</code>  
-<a name="Property+version"></a>
+<a name="Property+disabled"></a>
 
-### event.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
+### event.disabled : <code>Boolean</code>
+This (optional) flag denotes whether this property is disabled or not. Usually, this is helpful when a
+property is part of a [PropertyList](#PropertyList). For example, in a PropertyList of [Header](#Header)s, the ones
+that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Event](#Event)</code>  
 **Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### event.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Event](#Event)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
+<a name="Event+update"></a>
+
+### event.update(options)
+Update an event
+
+**Kind**: instance method of <code>[Event](#Event)</code>  
+
+| Param | Type |
+| --- | --- |
+| options | <code>[definition](#Event..definition)</code> | 
+
 <a name="Property+describe"></a>
 
 ### event.describe(content, [type])
@@ -882,6 +1030,17 @@ Returns the JSON representation of a property, which conforms to the way it is d
 You can use this method to get the instantaneous representation of any property, including a [Collection](#Collection).
 
 **Kind**: instance method of <code>[Event](#Event)</code>  
+<a name="Event..definition"></a>
+
+### Event~definition
+**Kind**: inner typedef of <code>[Event](#Event)</code>  
+**Properties**
+
+| Name | Type |
+| --- | --- |
+| listen | <code>String</code> | 
+| script | <code>[Script](#Script)</code> | 
+
 <a name="FormParam"></a>
 
 ## FormParam
@@ -933,7 +1092,6 @@ Parse a form data string into an array of objects, where each object contains a 
         * [.id](#Property+id) : <code>String</code>
         * [.name](#Property+name) : <code>String</code>
         * [.disabled](#Property+disabled) : <code>Boolean</code>
-        * [.version](#Property+version) : <code>[Version](#Version)</code>
         * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
         * [.toString()](#Header+toString) ⇒ <code>String</code>
         * [.describe(content, [type])](#Property+describe)
@@ -978,20 +1136,30 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Header](#Header)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### header.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[Header](#Header)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### header.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Header](#Header)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Header+toString"></a>
 
 ### header.toString() ⇒ <code>String</code>
@@ -1047,23 +1215,24 @@ Parses a multi line header string into individual header key-value pairs.
 **Extends:** <code>[Property](#Property)</code>  
 
 * [ItemGroup](#ItemGroup) ⇐ <code>[Property](#Property)</code>
-    * [new ItemGroup(options)](#new_ItemGroup_new)
+    * [new ItemGroup([definition])](#new_ItemGroup_new)
     * _instance_
         * [.items](#ItemGroup+items) : <code>PropertyList.&lt;(Item\|ItemGroup)&gt;</code>
         * [.auth](#ItemGroup+auth) : <code>[RequestAuth](#RequestAuth)</code>
         * [.id](#Property+id) : <code>String</code>
         * [.name](#Property+name) : <code>String</code>
         * [.disabled](#Property+disabled) : <code>Boolean</code>
-        * [.version](#Property+version) : <code>[Version](#Version)</code>
         * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
         * [.describe(content, [type])](#Property+describe)
         * [.toJSON()](#PropertyBase+toJSON)
     * _static_
         * [.isItemGroup(obj)](#ItemGroup.isItemGroup) ⇒ <code>Boolean</code>
+    * _inner_
+        * [~definition](#ItemGroup..definition)
 
 <a name="new_ItemGroup_new"></a>
 
-### new ItemGroup(options)
+### new ItemGroup([definition])
 An ItemGroup represents a composite list of [Item](#Item) or ItemGroup. In terms of Postman App, ItemGroup
 represents a "Folder". This allows one to group Items into subsets that can have their own meaning. An
 ItemGroup also allows one to define a subset of common properties to be applied to each Item within it. For
@@ -1074,10 +1243,21 @@ requires to be authenticated using the `auth` defined in the group.
 Essentially, [Collection](#Collection) too is a special type of ItemGroup ;-).
 
 
-| Param | Type |
-| --- | --- |
-| options | <code>Object</code> | 
+| Param | Type | Description |
+| --- | --- | --- |
+| [definition] | <code>[definition](#ItemGroup..definition)</code> | While creating a new instance of ItemGroup, one can provide the initial configuration of the item group with the requests it contains, the authentication applied to all requests, events that the requests responds to, etc. |
 
+**Example** *(Add a new ItemGroup to a collection instance)*  
+```js
+var Collection = require('postman-collection').Collection,
+    ItemGroup = require('postman-collection').ItemGroup,
+    myCollection;
+
+myCollection = new Collection(); // create an empty collection
+myCollection.add(new ItemGroup({ // add a folder called "blank folder"
+    "name": "This is a blank folder"
+}));
+```
 <a name="ItemGroup+items"></a>
 
 ### itemGroup.items : <code>PropertyList.&lt;(Item\|ItemGroup)&gt;</code>
@@ -1159,20 +1339,30 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[ItemGroup](#ItemGroup)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### itemGroup.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[ItemGroup](#ItemGroup)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### itemGroup.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[ItemGroup](#ItemGroup)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Property+describe"></a>
 
 ### itemGroup.describe(content, [type])
@@ -1215,6 +1405,47 @@ Check whether an object is an instance of [ItemGroup](#ItemGroup).
 | --- | --- |
 | obj | <code>\*</code> | 
 
+<a name="ItemGroup..definition"></a>
+
+### ItemGroup~definition
+The following defines the object (or JSON) structure that one can pass to the ItemGroup while creating a new
+ItemGroup instance. This is also the object structure returned when `.toJSON()` is called on an ItemGroup instance.
+
+**Kind**: inner typedef of <code>[ItemGroup](#ItemGroup)</code>  
+**Properties**
+
+| Name | Type |
+| --- | --- |
+| item | <code>Array.&lt;(ItemGroup~definition\|Item~definition)&gt;</code> | 
+| auth | <code>Array.&lt;RequestAuth~definition&gt;</code> | 
+| event | <code>[Array.&lt;definition&gt;](#Event..definition)</code> | 
+
+**Example**  
+```js
+{
+    "name": "Echo Get Requests",
+    "id": "echo-get-requests",
+    "item": [{
+        "request": "https://echo.getpostman.com/get"
+    }, {
+        "request": "https://echo.getpostman.com/headers"
+    }],
+    "auth": {
+        "type": "basic",
+        "basic": {
+            "username": "jean",
+            "password": "{{somethingsecret}}"
+        }
+    },
+    "event": [{
+        "listen": "prerequest",
+        "script: {
+            "type": "text/javascript",
+            "exec": "console.log(new Date())"
+        }
+    }]
+}
+```
 <a name="Item"></a>
 
 ## Item ⇐ <code>[Property](#Property)</code>
@@ -1222,7 +1453,7 @@ Check whether an object is an instance of [ItemGroup](#ItemGroup).
 **Extends:** <code>[Property](#Property)</code>  
 
 * [Item](#Item) ⇐ <code>[Property](#Property)</code>
-    * [new Item(options)](#new_Item_new)
+    * [new Item([definition])](#new_Item_new)
     * _instance_
         * [.request](#Item+request) : <code>[Request](#Request)</code>
         * [.responses](#Item+responses) : <code>[PropertyList.&lt;Response&gt;](#Response)</code>
@@ -1230,42 +1461,100 @@ Check whether an object is an instance of [ItemGroup](#ItemGroup).
         * [.id](#Property+id) : <code>String</code>
         * [.name](#Property+name) : <code>String</code>
         * [.disabled](#Property+disabled) : <code>Boolean</code>
-        * [.version](#Property+version) : <code>[Version](#Version)</code>
         * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
-        * [.getEvents(name)](#Item+getEvents)
+        * [.getEvents(name)](#Item+getEvents) ⇒ <code>[Array.&lt;Event&gt;](#Event)</code>
         * [.describe(content, [type])](#Property+describe)
         * [.toJSON()](#PropertyBase+toJSON)
     * _static_
         * [.isItem(obj)](#Item.isItem) ⇒ <code>Boolean</code>
+    * _inner_
+        * [~definition](#Item..definition)
 
 <a name="new_Item_new"></a>
 
-### new Item(options)
-A Postman Collection Item that holds your request definition, responses and other stuff
+### new Item([definition])
+A Postman Collection Item that holds your request definition, responses and other stuff. An Item essentially is
+a HTTP request definition along with the sample responses and test scripts clubbed together. One or more of these
+items can be grouped together and placed in an [ItemGroup](#ItemGroup) and as such forms a [Collection](#Collection) of
+requests.
 
 
-| Param | Type |
-| --- | --- |
-| options | <code>Object</code> | 
+| Param | Type | Description |
+| --- | --- | --- |
+| [definition] | <code>[definition](#Item..definition)</code> | While creating a new instance of Item, one can provide the initial configuration of the item with the the request it sends, the expected sample responses, tests, etc |
 
+**Example** *(Add a new Item to a folder in a collection instance)*  
+```js
+var Collection = require('postman-collection').Collection,
+    Item = require('postman-collection').Item,
+    myCollection;
+
+myCollection = new Collection({
+    "item": [{
+        "id": "my-folder-1",
+        "name": "The solo folder in this collection",
+        "item": [] // blank array indicates this is a folder
+    }]
+}); // create a collection with an empty folder
+// add a request to "my-folder-1" that sends a GET request
+myCollection.items.one("my-folder-1").add(new Item({
+    "name": "Send a GET request",
+    "id": "my-get-request"
+    "request": {
+        "url": 'https://echo.getpostman.com/get",
+        "method": "GET"
+    }
+}));
+```
 <a name="Item+request"></a>
 
 ### item.request : <code>[Request](#Request)</code>
-The request in this item
+The instance of the [Request](#Request) object inside an Item defines the HTTP request that is supposed to be
+sent. It further contains the request method, url, request body, etc.
 
 **Kind**: instance property of <code>[Item](#Item)</code>  
 <a name="Item+responses"></a>
 
 ### item.responses : <code>[PropertyList.&lt;Response&gt;](#Response)</code>
-List of sample responses
+An Item also contains a list of sample responses that is expected when the request defined in the item is
+executed. The sample responses are useful in elaborating API usage and is also useful for other
+integrations that use the sample responses to do something - say a mock service.
 
 **Kind**: instance property of <code>[Item](#Item)</code>  
 <a name="Item+events"></a>
 
 ### item.events : <code>[EventList](#EventList)</code>
-Events of this item
+Events are a set of of [Script](#Script)s that are executed when certain activities are triggered on an
+Item. For example, on defining an event that listens to the "test" event, would cause the associated
+script of the event to be executed when the test runs.
 
 **Kind**: instance property of <code>[Item](#Item)</code>  
+**Example** *(Add a script to be executed on &quot;prerequest&quot; event)*  
+```js
+var Collection = require('postman-collection').Collection,
+    Item = require('postman-collection').Item,
+    myCollection;
+
+myCollection = new Collection({
+    "item": [{
+        "name": "Send a GET request",
+        "id": "my-get-request"
+        "request": {
+            "url": 'https://echo.getpostman.com/get",
+            "method": "GET"
+        }
+    }]
+}); // create a collection with one request
+
+// add a pre-request script to the event list
+myCollection.items.one('my-get-request').events.add({
+    "listen": "prerequest",
+    "script": {
+        "type": "text/javascript",
+        "exec": "console.log(new Date())"
+    }
+});
+```
 <a name="Property+id"></a>
 
 ### item.id : <code>String</code>
@@ -1293,31 +1582,61 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Item](#Item)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### item.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[Item](#Item)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### item.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Item](#Item)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Item+getEvents"></a>
 
-### item.getEvents(name)
-Returns Events corresponding to a particular event name. If no name is given, returns all events
+### item.getEvents(name) ⇒ <code>[Array.&lt;Event&gt;](#Event)</code>
+Returns [Event](#Event)s corresponding to a particular event name. If no name is given, returns all events. This
+is useful when you want to trigger all associated scripts for an event.
 
 **Kind**: instance method of <code>[Item](#Item)</code>  
+**Draft**:   
+**Todo**
 
-| Param | Type |
-| --- | --- |
-| name | <code>String</code> | 
+- [ ] decide appropriate verb names based on the fact that it gets events for a specific listener name
 
+
+| Param | Type | Description |
+| --- | --- | --- |
+| name | <code>String</code> | one of the available event types such as `test`, `prerequest`, `postrequest`, etc. |
+
+**Example** *(Get all events for an item and evaluate their scripts)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// assuming the collection has a request called "my-request-1" in root, we get it's test events
+myCollection.items.one("my-request-1").getEvents("test").forEach(function (event) {
+    event.script && eval(event.script.toSource());
+});
+```
 <a name="Property+describe"></a>
 
 ### item.describe(content, [type])
@@ -1360,6 +1679,38 @@ Check whether an object is an instance of PostmanItem.
 | --- | --- |
 | obj | <code>\*</code> | 
 
+<a name="Item..definition"></a>
+
+### Item~definition
+The following defines the object (or JSON) structure that one can pass to the Item while creating a new Item
+instance. This is also the object structure returned when `.toJSON()` is called on an Item instance.
+
+**Kind**: inner typedef of <code>[Item](#Item)</code>  
+**Todo**
+
+- [ ] add response and event to example
+
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| request | <code>Request~definition</code> | A request represents an HTTP request. If a string, the string is assumed to be the request URL and the method is assumed to be 'GET'. |
+| responses | <code>Array.&lt;Response~definition&gt;</code> | Sample responses for this request can be stored along with the item definition. |
+| events | <code>[Array.&lt;definition&gt;](#Event..definition)</code> | Postman allows you to configure scripts to run when specific events occur. These scripts are stored here, and can be referenced in the collection by their id. |
+
+**Example**  
+```js
+{
+    "name": "Get Headers from Echo",
+    "id": "my-request-1",
+    "description": "Makes a GET call to echo service and returns the client headers that were sent",
+
+    "request": {
+        "url": "https://echo.getpostman.com/headers",
+        "method": "GET"
+    }
+}
+```
 <a name="PropertyList"></a>
 
 ## PropertyList
@@ -1383,6 +1734,7 @@ Check whether an object is an instance of PostmanItem.
         * [.one(id)](#PropertyList+one) ⇒ <code>PropertyList.Type</code>
         * [.each()](#PropertyList+each)
         * [.filter(rule)](#PropertyList+filter)
+        * [.find(rule, [context])](#PropertyList+find) ⇒ <code>[Item](#Item)</code> &#124; <code>[ItemGroup](#ItemGroup)</code>
         * [.map(iterator, context)](#PropertyList+map)
         * [.count()](#PropertyList+count) ⇒ <code>Number</code>
         * [.idx(index)](#PropertyList+idx) ⇒ <code>PropertyList.Type</code>
@@ -1517,6 +1869,18 @@ Iterate on each item of this list
 | --- | --- |
 | rule | <code>function</code> | 
 
+<a name="PropertyList+find"></a>
+
+### propertyList.find(rule, [context]) ⇒ <code>[Item](#Item)</code> &#124; <code>[ItemGroup](#ItemGroup)</code>
+Find an item within the item group
+
+**Kind**: instance method of <code>[PropertyList](#PropertyList)</code>  
+
+| Param | Type |
+| --- | --- |
+| rule | <code>function</code> | 
+| [context] | <code>Object</code> | 
+
 <a name="PropertyList+map"></a>
 
 ### propertyList.map(iterator, context)
@@ -1596,31 +1960,40 @@ Checks whether an object is a PropertyList
 ## Property ⇐ <code>[PropertyBase](#new_PropertyBase_new)</code>
 **Kind**: global class  
 **Extends:** <code>[PropertyBase](#new_PropertyBase_new)</code>  
+**See**: Property~definition  
 
 * [Property](#Property) ⇐ <code>[PropertyBase](#new_PropertyBase_new)</code>
-    * [new Property(options)](#new_Property_new)
-    * [.id](#Property+id) : <code>String</code>
-    * [.name](#Property+name) : <code>String</code>
-    * [.disabled](#Property+disabled) : <code>Boolean</code>
-    * [.version](#Property+version) : <code>[Version](#Version)</code>
-    * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
-    * [.describe(content, [type])](#Property+describe)
-    * [.toJSON()](#PropertyBase+toJSON)
+    * [new Property([definition])](#new_Property_new)
+    * _instance_
+        * [.id](#Property+id) : <code>String</code>
+        * [.name](#Property+name) : <code>String</code>
+        * [.disabled](#Property+disabled) : <code>Boolean</code>
+        * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
+        * [.describe(content, [type])](#Property+describe)
+        * [.toJSON()](#PropertyBase+toJSON)
+    * _static_
+        * [.replaceSubstitutions(str, variables)](#Property.replaceSubstitutions) ⇒ <code>String</code>
+        * [.replaceSubstitutionsIn(obj, variables, [mutate])](#Property.replaceSubstitutionsIn) ⇒ <code>Object</code>
+    * _inner_
+        * [~definition](#Property..definition)
 
 <a name="new_Property_new"></a>
 
-### new Property(options)
-This forms the base of properties **that are identifiable**. Identifiable implies that it expects the following
-in property definition parameter
-- id
-- name
-- version
-- description
+### new Property([definition])
+The Property class forms the base of all postman collection SDK elements. This is to be used only for SDK
+development or to extend the SDK with additional functionalities. All SDK classes (constructors) that are
+supposed to be identifyable (i.e. ones that can have a `name` and `id`) are derived from this class.
+
+For more information on what is the structure of the `definition` the function parameter, have a look at
+[definition](#Property..definition).
+
+> This is intended to be a private class except for those who want to extend the SDK itself and add more
+> functionalities.
 
 
-| Param | Type |
-| --- | --- |
-| options | <code>Object</code> | 
+| Param | Type | Description |
+| --- | --- | --- |
+| [definition] | <code>[definition](#Property..definition)</code> | Every constructor inherited from `Property` is required to call the super constructor function. This implies that construction parameters of every inherited member is propagated to be sent up to this point. |
 
 <a name="Property+id"></a>
 
@@ -1649,21 +2022,31 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Property](#Property)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### property.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[Property](#Property)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### property.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Property](#Property)</code>  
 **Overrides:** <code>[description](#PropertyBase+description)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Property+describe"></a>
 
 ### property.describe(content, [type])
@@ -1695,6 +2078,45 @@ Returns the JSON representation of a property, which conforms to the way it is d
 You can use this method to get the instantaneous representation of any property, including a [Collection](#Collection).
 
 **Kind**: instance method of <code>[Property](#Property)</code>  
+<a name="Property.replaceSubstitutions"></a>
+
+### Property.replaceSubstitutions(str, variables) ⇒ <code>String</code>
+This function accepts a string followed by a number of variable sources as arguments. One or more variable
+sources can be provided and it will use the one that has the value in left-to-right order.
+
+**Kind**: static method of <code>[Property](#Property)</code>  
+
+| Param | Type |
+| --- | --- |
+| str | <code>String</code> | 
+| variables | <code>[VariableList](#VariableList)</code> &#124; <code>Object</code> &#124; <code>Array.&lt;(VariableList\|Object)&gt;</code> | 
+
+<a name="Property.replaceSubstitutionsIn"></a>
+
+### Property.replaceSubstitutionsIn(obj, variables, [mutate]) ⇒ <code>Object</code>
+This function accepts an object followed by a number of variable sources as arguments. One or more variable
+sources can be provided and it will use the one that has the value in left-to-right order.
+
+**Kind**: static method of <code>[Property](#Property)</code>  
+
+| Param | Type | Default |
+| --- | --- | --- |
+| obj | <code>Object</code> |  | 
+| variables | <code>Array.&lt;(VariableList\|Object)&gt;</code> |  | 
+| [mutate] | <code>Boolean</code> | <code>false</code> | 
+
+<a name="Property..definition"></a>
+
+### Property~definition
+**Kind**: inner typedef of <code>[Property](#Property)</code>  
+**Properties**
+
+| Name | Type |
+| --- | --- |
+| id | <code>String</code> | 
+| name | <code>String</code> | 
+| disabled | <code>Boolean</code> | 
+
 <a name="QueryParam"></a>
 
 ## QueryParam ⇐ <code>[Property](#Property)</code>
@@ -1707,7 +2129,6 @@ You can use this method to get the instantaneous representation of any property,
         * [.id](#Property+id) : <code>String</code>
         * [.name](#Property+name) : <code>String</code>
         * [.disabled](#Property+disabled) : <code>Boolean</code>
-        * [.version](#Property+version) : <code>[Version](#Version)</code>
         * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
         * [.toString()](#QueryParam+toString) ⇒ <code>String</code>
         * [.describe(content, [type])](#Property+describe)
@@ -1753,20 +2174,30 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[QueryParam](#QueryParam)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### queryParam.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[QueryParam](#QueryParam)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### queryParam.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[QueryParam](#QueryParam)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="QueryParam+toString"></a>
 
 ### queryParam.toString() ⇒ <code>String</code>
@@ -1839,7 +2270,6 @@ Create a query string from array of parameters (or object of key-values).
         * [.id](#Property+id) : <code>String</code>
         * [.name](#Property+name) : <code>String</code>
         * [.disabled](#Property+disabled) : <code>Boolean</code>
-        * [.version](#Property+version) : <code>[Version](#Version)</code>
         * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
         * [.update(options, [type])](#RequestAuth+update)
         * [.use(type)](#RequestAuth+use)
@@ -1890,20 +2320,30 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[RequestAuth](#RequestAuth)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### requestAuth.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[RequestAuth](#RequestAuth)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### requestAuth.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[RequestAuth](#RequestAuth)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="RequestAuth+update"></a>
 
 ### requestAuth.update(options, [type])
@@ -2046,10 +2486,27 @@ Form data parameters for this request are held in this field.
 <a name="PropertyBase+description"></a>
 
 ### requestBody.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[RequestBody](#RequestBody)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="RequestBody+update"></a>
 
 ### requestBody.update(options)
@@ -2098,7 +2555,6 @@ MODES
     * [.id](#Property+id) : <code>String</code>
     * [.name](#Property+name) : <code>String</code>
     * [.disabled](#Property+disabled) : <code>Boolean</code>
-    * [.version](#Property+version) : <code>[Version](#Version)</code>
     * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
     * [.getHeaders(options)](#Request+getHeaders)
     * [.forEachHeader(callback)](#Request+forEachHeader)
@@ -2167,20 +2623,30 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Request](#Request)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### request.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[Request](#Request)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### request.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Request](#Request)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Request+getHeaders"></a>
 
 ### request.getHeaders(options)
@@ -2301,20 +2767,22 @@ console.log(myCollection.description.toString()); // read the description
 
 * [Response](#Response) ⇐ <code>[Property](#Property)</code>
     * [new Response(options)](#new_Response_new)
-    * [.originalRequest](#Response+originalRequest) : <code>[Request](#Request)</code>
-    * [.status](#Response+status) : <code>String</code>
-    * [.code](#Response+code) : <code>Number</code>
-    * [.headers](#Response+headers) : <code>[PropertyList.&lt;Header&gt;](#Header)</code>
-    * [.body](#Response+body) : <code>String</code>
-    * [.cookies](#Response+cookies) : <code>[PropertyList.&lt;Cookie&gt;](#Cookie)</code>
-    * [.responseTime](#Response+responseTime) : <code>Number</code>
-    * [.id](#Property+id) : <code>String</code>
-    * [.name](#Property+name) : <code>String</code>
-    * [.disabled](#Property+disabled) : <code>Boolean</code>
-    * [.version](#Property+version) : <code>[Version](#Version)</code>
-    * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
-    * [.describe(content, [type])](#Property+describe)
-    * [.toJSON()](#PropertyBase+toJSON)
+    * _instance_
+        * [.originalRequest](#Response+originalRequest) : <code>[Request](#Request)</code>
+        * [.status](#Response+status) : <code>String</code>
+        * [.code](#Response+code) : <code>Number</code>
+        * [.headers](#Response+headers) : <code>[PropertyList.&lt;Header&gt;](#Header)</code>
+        * [.body](#Response+body) : <code>String</code>
+        * [.cookies](#Response+cookies) : <code>[PropertyList.&lt;Cookie&gt;](#Cookie)</code>
+        * [.responseTime](#Response+responseTime) : <code>Number</code>
+        * [.id](#Property+id) : <code>String</code>
+        * [.name](#Property+name) : <code>String</code>
+        * [.disabled](#Property+disabled) : <code>Boolean</code>
+        * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
+        * [.describe(content, [type])](#Property+describe)
+        * [.toJSON()](#PropertyBase+toJSON)
+    * _static_
+        * [.HTTP_REASON_PHRASES](#Response.HTTP_REASON_PHRASES) : <code>enum</code>
 
 <a name="new_Response_new"></a>
 
@@ -2384,20 +2852,30 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Response](#Response)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### response.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[Response](#Response)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### response.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Response](#Response)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Property+describe"></a>
 
 ### response.describe(content, [type])
@@ -2429,6 +2907,80 @@ Returns the JSON representation of a property, which conforms to the way it is d
 You can use this method to get the instantaneous representation of any property, including a [Collection](#Collection).
 
 **Kind**: instance method of <code>[Response](#Response)</code>  
+<a name="Response.HTTP_REASON_PHRASES"></a>
+
+### Response.HTTP_REASON_PHRASES : <code>enum</code>
+Enum for all the HTTP Reason phrases
+
+**Kind**: static enum property of <code>[Response](#Response)</code>  
+**Read only**: true  
+**Properties**
+
+| Name | Type | Default |
+| --- | --- | --- |
+| 100 | <code>string</code> | <code>&quot;Continue&quot;</code> | 
+| 101 | <code>string</code> | <code>&quot;Switching Protocols&quot;</code> | 
+| 102 | <code>string</code> | <code>&quot;Processing&quot;</code> | 
+| 200 | <code>string</code> | <code>&quot;OK&quot;</code> | 
+| 201 | <code>string</code> | <code>&quot;Created&quot;</code> | 
+| 202 | <code>string</code> | <code>&quot;Accepted&quot;</code> | 
+| 203 | <code>string</code> | <code>&quot;Non-authoritative Information&quot;</code> | 
+| 204 | <code>string</code> | <code>&quot;No Content&quot;</code> | 
+| 205 | <code>string</code> | <code>&quot;Reset Content&quot;</code> | 
+| 206 | <code>string</code> | <code>&quot;Partial Content&quot;</code> | 
+| 207 | <code>string</code> | <code>&quot;Multi-Status&quot;</code> | 
+| 208 | <code>string</code> | <code>&quot;Already Reported&quot;</code> | 
+| 226 | <code>string</code> | <code>&quot;IM Used&quot;</code> | 
+| 300 | <code>string</code> | <code>&quot;Multiple Choices&quot;</code> | 
+| 301 | <code>string</code> | <code>&quot;Moved Permanently&quot;</code> | 
+| 302 | <code>string</code> | <code>&quot;Found&quot;</code> | 
+| 303 | <code>string</code> | <code>&quot;See Other&quot;</code> | 
+| 304 | <code>string</code> | <code>&quot;Not Modified&quot;</code> | 
+| 305 | <code>string</code> | <code>&quot;Use Proxy&quot;</code> | 
+| 307 | <code>string</code> | <code>&quot;Temporary Redirect&quot;</code> | 
+| 308 | <code>string</code> | <code>&quot;Permanent Redirect&quot;</code> | 
+| 400 | <code>string</code> | <code>&quot;Bad Request&quot;</code> | 
+| 401 | <code>string</code> | <code>&quot;Unauthorized&quot;</code> | 
+| 402 | <code>string</code> | <code>&quot;Payment Required&quot;</code> | 
+| 403 | <code>string</code> | <code>&quot;Forbidden&quot;</code> | 
+| 404 | <code>string</code> | <code>&quot;Not Found&quot;</code> | 
+| 405 | <code>string</code> | <code>&quot;Method Not Allowed&quot;</code> | 
+| 406 | <code>string</code> | <code>&quot;Not Acceptable&quot;</code> | 
+| 407 | <code>string</code> | <code>&quot;Proxy Authentication Required&quot;</code> | 
+| 408 | <code>string</code> | <code>&quot;Request Timeout&quot;</code> | 
+| 409 | <code>string</code> | <code>&quot;Conflict&quot;</code> | 
+| 410 | <code>string</code> | <code>&quot;Gone&quot;</code> | 
+| 411 | <code>string</code> | <code>&quot;Length Required&quot;</code> | 
+| 412 | <code>string</code> | <code>&quot;Precondition Failed&quot;</code> | 
+| 413 | <code>string</code> | <code>&quot;Payload Too Large&quot;</code> | 
+| 414 | <code>string</code> | <code>&quot;Request-URI Too Long&quot;</code> | 
+| 415 | <code>string</code> | <code>&quot;Unsupported Media Type&quot;</code> | 
+| 416 | <code>string</code> | <code>&quot;Requested Range Not Satisfiable&quot;</code> | 
+| 417 | <code>string</code> | <code>&quot;Expectation Failed&quot;</code> | 
+| 418 | <code>string</code> | <code>&quot;I&#x27;m a teapot&quot;</code> | 
+| 421 | <code>string</code> | <code>&quot;Misdirected Request&quot;</code> | 
+| 422 | <code>string</code> | <code>&quot;Unprocessable Entity&quot;</code> | 
+| 423 | <code>string</code> | <code>&quot;Locked&quot;</code> | 
+| 424 | <code>string</code> | <code>&quot;Failed Dependency&quot;</code> | 
+| 426 | <code>string</code> | <code>&quot;Upgrade Required&quot;</code> | 
+| 428 | <code>string</code> | <code>&quot;Precondition Required&quot;</code> | 
+| 429 | <code>string</code> | <code>&quot;Too Many Requests&quot;</code> | 
+| 431 | <code>string</code> | <code>&quot;Request Header Fields Too Large&quot;</code> | 
+| 451 | <code>string</code> | <code>&quot;Unavailable For Legal Reasons&quot;</code> | 
+| 499 | <code>string</code> | <code>&quot;Client Closed Request&quot;</code> | 
+| 500 | <code>string</code> | <code>&quot;Internal Server Error&quot;</code> | 
+| 501 | <code>string</code> | <code>&quot;Not Implemented&quot;</code> | 
+| 502 | <code>string</code> | <code>&quot;Bad Gateway&quot;</code> | 
+| 503 | <code>string</code> | <code>&quot;Service Unavailable&quot;</code> | 
+| 504 | <code>string</code> | <code>&quot;Gateway Timeout&quot;</code> | 
+| 505 | <code>string</code> | <code>&quot;HTTP Version Not Supported&quot;</code> | 
+| 506 | <code>string</code> | <code>&quot;Variant Also Negotiates&quot;</code> | 
+| 507 | <code>string</code> | <code>&quot;Insufficient Storage&quot;</code> | 
+| 508 | <code>string</code> | <code>&quot;Loop Detected&quot;</code> | 
+| 510 | <code>string</code> | <code>&quot;Not Extended&quot;</code> | 
+| 511 | <code>string</code> | <code>&quot;Network Authentication Required&quot;</code> | 
+| 599 | <code>string</code> | <code>&quot;Network Connect Timeout Error&quot;</code> | 
+
 <a name="Script"></a>
 
 ## Script ⇐ <code>[Property](#Property)</code>
@@ -2443,7 +2995,6 @@ You can use this method to get the instantaneous representation of any property,
     * [.id](#Property+id) : <code>String</code>
     * [.name](#Property+name) : <code>String</code>
     * [.disabled](#Property+disabled) : <code>Boolean</code>
-    * [.version](#Property+version) : <code>[Version](#Version)</code>
     * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
     * [.toSource()](#Script+toSource) ⇒ <code>String</code>
     * [.describe(content, [type])](#Property+describe)
@@ -2501,20 +3052,30 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Script](#Script)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### script.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[Script](#Script)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### script.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Script](#Script)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Script+toSource"></a>
 
 ### script.toSource() ⇒ <code>String</code>
@@ -2627,10 +3188,27 @@ Defines a URL
 <a name="PropertyBase+description"></a>
 
 ### url.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Url](#Url)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Url+update"></a>
 
 ### url.update(url)
@@ -2753,6 +3331,7 @@ path, host, port, etc.
     * [.one(id)](#PropertyList+one) ⇒ <code>PropertyList.Type</code>
     * [.each()](#PropertyList+each)
     * [.filter(rule)](#PropertyList+filter)
+    * [.find(rule, [context])](#PropertyList+find) ⇒ <code>[Item](#Item)</code> &#124; <code>[ItemGroup](#ItemGroup)</code>
     * [.map(iterator, context)](#PropertyList+map)
     * [.count()](#PropertyList+count) ⇒ <code>Number</code>
     * [.idx(index)](#PropertyList+idx) ⇒ <code>PropertyList.Type</code>
@@ -2780,7 +3359,7 @@ Replaces the variable tokens inside a string with its actual values.
 | Param | Type | Description |
 | --- | --- | --- |
 | str | <code>String</code> |  |
-| [overrides] | <code>Array.&lt;Object&gt;</code> | additional objects to lookup for variable values |
+| [overrides] | <code>Object</code> | additional objects to lookup for variable values |
 
 <a name="VariableList+substitute"></a>
 
@@ -2921,6 +3500,18 @@ Iterate on each item of this list
 | --- | --- |
 | rule | <code>function</code> | 
 
+<a name="PropertyList+find"></a>
+
+### variableList.find(rule, [context]) ⇒ <code>[Item](#Item)</code> &#124; <code>[ItemGroup](#ItemGroup)</code>
+Find an item within the item group
+
+**Kind**: instance method of <code>[VariableList](#VariableList)</code>  
+
+| Param | Type |
+| --- | --- |
+| rule | <code>function</code> | 
+| [context] | <code>Object</code> | 
+
 <a name="PropertyList+map"></a>
 
 ### variableList.map(iterator, context)
@@ -2991,39 +3582,48 @@ Iterates over all parents of the property list
 **Extends:** <code>[Property](#Property)</code>  
 
 * [Variable](#Variable) ⇐ <code>[Property](#Property)</code>
-    * [new Variable(options)](#new_Variable_new)
+    * [new Variable([definition])](#new_Variable_new)
     * _instance_
-        * [.type](#Variable+type) : <code>valueTypes</code>
+        * [.type](#Variable+type) : <code>[types](#Variable.types)</code>
         * [.value](#Variable+value) : <code>\*</code>
         * [.id](#Property+id) : <code>String</code>
         * [.name](#Property+name) : <code>String</code>
         * [.disabled](#Property+disabled) : <code>Boolean</code>
-        * [.version](#Property+version) : <code>[Version](#Version)</code>
         * [.description](#PropertyBase+description) : <code>[Description](#Description)</code>
-        * [.get()](#Variable+get) ⇒ <code>[type](#Variable.type)</code>
+        * [.get()](#Variable+get) ⇒ <code>[types](#Variable.types)</code>
         * [.set(value)](#Variable+set)
         * [.valueOf([value])](#Variable+valueOf) ⇒ <code>\*</code>
         * [.toString()](#Variable+toString) ⇒ <code>String</code>
-        * [.cast(value)](#Variable+cast) ⇒ <code>[type](#Variable.type)</code>
-        * [.valueType(typeName)](#Variable+valueType) ⇒ <code>[type](#Variable.type)</code>
+        * [.cast(value)](#Variable+cast) ⇒ <code>\*</code>
+        * [.valueType(typeName)](#Variable+valueType) ⇒ <code>String</code>
         * [.update(options)](#Variable+update)
         * [.describe(content, [type])](#Property+describe)
         * [.toJSON()](#PropertyBase+toJSON)
     * _static_
-        * [.type](#Variable.type) : <code>enum</code>
+        * [.types](#Variable.types) : <code>enum</code>
         * [.isVariable(obj)](#Variable.isVariable) ⇒ <code>Boolean</code>
+    * _inner_
+        * [~definition](#Variable..definition) : <code>Object</code>
 
 <a name="new_Variable_new"></a>
 
-### new Variable(options)
+### new Variable([definition])
+A variable inside a collection is similar to variables in any programming construct. The variable has an
+identifier name (provided by its id) and a value. A variable is optionally accompanied by a variable type. One
+or more variables can be associated with a collection and can be referred from anywhere else in the collection
+using the double-brace {{variable-id}} format.
 
-| Param | Type |
-| --- | --- |
-| options | <code>Object</code> | 
+Properties can then use the `.toObjectResolved` function to procure an object representation of the property with
+all the variable references replaced by corresponding values.
+
+
+| Param | Type | Description |
+| --- | --- | --- |
+| [definition] | <code>[definition](#Variable..definition)</code> | Specify the initial value and type of the variable. |
 
 <a name="Variable+type"></a>
 
-### variable.type : <code>valueTypes</code>
+### variable.type : <code>[types](#Variable.types)</code>
 **Kind**: instance property of <code>[Variable](#Variable)</code>  
 <a name="Variable+value"></a>
 
@@ -3056,23 +3656,33 @@ that are disabled can be filtered out and not processed.
 
 **Kind**: instance property of <code>[Variable](#Variable)</code>  
 **Optional**:   
-<a name="Property+version"></a>
-
-### variable.version : <code>[Version](#Version)</code>
-The (optional) version of this property, expressed in [semver](http://semver.org/) format.
-
-**Kind**: instance property of <code>[Variable](#Variable)</code>  
-**Optional**:   
 <a name="PropertyBase+description"></a>
 
 ### variable.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Variable](#Variable)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Variable+get"></a>
 
-### variable.get() ⇒ <code>[type](#Variable.type)</code>
+### variable.get() ⇒ <code>[types](#Variable.types)</code>
 Gets the value of the variable
 
 **Kind**: instance method of <code>[Variable](#Variable)</code>  
@@ -3104,8 +3714,9 @@ An alias of this.get and this.set
 **Kind**: instance method of <code>[Variable](#Variable)</code>  
 <a name="Variable+cast"></a>
 
-### variable.cast(value) ⇒ <code>[type](#Variable.type)</code>
-Typecasts a value to the [type](#Variable.type) of this [Variable](#Variable).
+### variable.cast(value) ⇒ <code>\*</code>
+Typecasts a value to the [types](#Variable.types) of this [Variable](#Variable). Returns the value of the variable
+converted to the type specified in [type](#Variable+type).
 
 **Kind**: instance method of <code>[Variable](#Variable)</code>  
 
@@ -3115,10 +3726,11 @@ Typecasts a value to the [type](#Variable.type) of this [Variable](#Variable).
 
 <a name="Variable+valueType"></a>
 
-### variable.valueType(typeName) ⇒ <code>[type](#Variable.type)</code>
+### variable.valueType(typeName) ⇒ <code>String</code>
 Sets or gets the type of the value
 
 **Kind**: instance method of <code>[Variable](#Variable)</code>  
+**Returns**: <code>String</code> - - returns the current type of the variable from the list of [types](#Variable.types)  
 
 | Param | Type |
 | --- | --- |
@@ -3127,13 +3739,13 @@ Sets or gets the type of the value
 <a name="Variable+update"></a>
 
 ### variable.update(options)
-Updates the type and value of a variable
+Updates the type and value of a variable from an object or JSON definition of the variable.
 
 **Kind**: instance method of <code>[Variable](#Variable)</code>  
 
 | Param | Type |
 | --- | --- |
-| options | <code>Object</code> | 
+| options | <code>[definition](#Variable..definition)</code> | 
 
 <a name="Property+describe"></a>
 
@@ -3166,20 +3778,24 @@ Returns the JSON representation of a property, which conforms to the way it is d
 You can use this method to get the instantaneous representation of any property, including a [Collection](#Collection).
 
 **Kind**: instance method of <code>[Variable](#Variable)</code>  
-<a name="Variable.type"></a>
+<a name="Variable.types"></a>
 
-### Variable.type : <code>enum</code>
-Types of variables
+### Variable.types : <code>enum</code>
+The possible supported types of a variable is defined here. The keys defined here are the possible values of
+[type](#Variable+type).
+
+Additional variable types can be supported by adding the type-casting function to this enumeration.
 
 **Kind**: static enum property of <code>[Variable](#Variable)</code>  
+**Read only**: true  
 **Properties**
 
-| Name | Type | Default |
-| --- | --- | --- |
-| string | <code>function</code> | <code>String</code> | 
-| boolean | <code>function</code> | <code>Boolean</code> | 
-| number | <code>function</code> | <code>Number</code> | 
-| any | <code>function</code> | <code></code> | 
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| string | <code>function</code> | <code>String</code> | When a variable's `type` is set to "string", it ensures that [get](#Variable+get) converts the value of the variable to a string before returning the data. |
+| boolean | <code>function</code> | <code>Boolean</code> | A boolean type of variable can either be set to `true` or `false`. Any other value set is converted to Boolean when procured from [get](#Variable+get). |
+| number | <code>function</code> | <code>Number</code> | A "number" type variable ensures that the value is always represented as a number. A non-number type value is returned as `NaN`. |
+| any | <code>function</code> | <code></code> | Free-form type of a value. This is the default for any variable, unless specified otherwise. It ensures that the variable can store data in any type and no conversion is done while using [get](#Variable+get). |
 
 <a name="Variable.isVariable"></a>
 
@@ -3190,6 +3806,30 @@ Types of variables
 | --- | --- |
 | obj | <code>\*</code> | 
 
+<a name="Variable..definition"></a>
+
+### Variable~definition : <code>Object</code>
+The object representation of a Variable consists the variable value and type. It also optionally includes the `id`
+and a friendly `name` of the variable. The `id` and the `name` of a variable is usually managed and used when a
+variable is made part of a [VariableList](#VariableList) instance.
+
+**Kind**: inner typedef of <code>[Variable](#Variable)</code>  
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| value | <code>\*</code> | The value of the variable that will be stored and will be typecast to the `type` set in the variable or passed along in this parameter. |
+| type | <code>String</code> | The type of this variable from the list of types defined at [types](#Variable.types). |
+
+**Example**  
+```js
+{
+    "id": "my-var-1",
+    "name": "MyFirstVariable",
+    "value": "Hello World",
+    "type": "string"
+}
+```
 <a name="Version"></a>
 
 ## Version ⇐ <code>[PropertyBase](#new_PropertyBase_new)</code>
@@ -3253,10 +3893,27 @@ before parsing various Version components.
 <a name="PropertyBase+description"></a>
 
 ### version.description : <code>[Description](#Description)</code>
-A detailed description of this property. The description can be written in plain text, html or markdown as
-mentioned in [Description](#Description).format enumeration.
+The `description` property holds the detailed documentation of any property. The description can be written
+in plain text, html or markdown as mentioned in [format](#Description.format) enumeration. It is recommended
+that this property be updated using the [describe](#describe) function.
 
 **Kind**: instance property of <code>[Version](#Version)</code>  
+**See**: Property#describe  
+**Example** *(Accessing descriptions of all root items in a collection)*  
+```js
+var fs = require('fs'), // needed to read JSON file from disk
+    Collection = require('postman-collection').Collection,
+    myCollection;
+
+// Load a collection to memory from a JSON file on disk (say, sample-collection.json)
+myCollection = new Collection(JSON.stringify(fs.readFileSync('sample-collection.json').toString()));
+
+// Log the description of all root items
+myCollection.item.all().forEach(function (item) {
+    console.log(item.name || 'Untitled Item');
+    item.description && console.log(item.description.toString());
+});
+```
 <a name="Version+set"></a>
 
 ### version.set(value)
@@ -3276,3 +3933,9 @@ Returns the JSON representation of a property, which conforms to the way it is d
 You can use this method to get the instantaneous representation of any property, including a [Collection](#Collection).
 
 **Kind**: instance method of <code>[Version](#Version)</code>  
+<a name="DEFAULT_VARS"></a>
+
+## DEFAULT_VARS : <code>Object</code>
+Holds the default variables that Postman supports.
+
+**Kind**: global variable  
